@@ -121,4 +121,48 @@ assert.equal(
   'closed double offers no lateral slots',
 );
 
+// 11. A slot that would touch an existing tile with a different value is rejected
+const eng4 = new DominoHostEngine();
+eng4.board = [
+  { a: 5, b: 6, x: 0, y: 0, rot: 90 },
+  { a: 5, b: 5, x: 0, y: -66, rot: 0 },
+  { a: 0, b: 5, x: -66, y: -88, rot: 90 },
+];
+const mkAnchor = (id, val, tileIndex, dir) => ({ id, val, tileIndex, dir, x: 0, y: 0 });
+eng4.left = mkAnchor('left', 6, 0, 'D');
+eng4.right = mkAnchor('right', 5, 1, 'U');
+eng4.branches = [mkAnchor('b1', 5, 1, 'R')];
+assert.equal(
+  computeValidSlots(eng4.board, eng4.left, eng4.right, [5, 5], eng4.branches).filter((s) => s.side === 'right').length,
+  0,
+  'double blocked because it would touch the arm with a different value',
+);
+assert.ok(
+  computeValidSlots(eng4.board, eng4.left, eng4.right, [5, 3], eng4.branches).some((s) => s.side === 'right'),
+  'non-touching straight slot stays available',
+);
+
+// 12. Fresh branches of a double only accept straight continuations; extended arms can turn
+const eng5 = new DominoHostEngine();
+eng5.board = [
+  { a: 6, b: 5, x: 0, y: 0, rot: 90 },
+  { a: 5, b: 5, x: 0, y: -66, rot: 0 },
+];
+eng5.left = mkAnchor('left', 6, 0, 'D');
+eng5.right = mkAnchor('right', 5, 1, 'U');
+eng5.branches = [mkAnchor('b1', 5, 1, 'L'), mkAnchor('b2', 5, 1, 'R')];
+const freshArmSlots = computeValidSlots(eng5.board, eng5.left, eng5.right, [5, 3], eng5.branches)
+  .filter((s) => String(s.side).startsWith('b'));
+assert.deepEqual(freshArmSlots.map((s) => s.dir).sort(), ['L', 'R'], 'fresh branches only go straight');
+const arm = freshArmSlots.find((s) => s.dir === 'R');
+assert.equal(validatePlacement({
+  board: eng5.board, left: eng5.left, right: eng5.right, branches: eng5.branches,
+  tile: [5, 3], side: arm.side, dir: arm.dir, rot: arm.rot, x: arm.x, y: arm.y,
+}).ok, true);
+eng5.board.push({ a: 5, b: 3, x: arm.x, y: arm.y, rot: arm.rot });
+eng5.branches[1] = mkAnchor('b2', 3, 2, 'R');
+const afterArm = computeValidSlots(eng5.board, eng5.left, eng5.right, [3, 4], eng5.branches)
+  .filter((s) => s.side === 'b2');
+assert.ok(afterArm.some((s) => s.dir !== 'R'), 'normal end after an arm can turn again');
+
 console.log('ALL_ENGINE_CHECKS_PASSED', eng.board.length, 'tiles');

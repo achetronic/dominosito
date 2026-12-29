@@ -116,7 +116,7 @@ export function computeValidSlots(board, left, right, selectedTile = null, branc
   const entries = [
     { side: 'left', anchor: left },
     { side: 'right', anchor: right },
-    ...(Array.isArray(branches) ? branches : []).map((b) => ({ side: b.id, anchor: b })),
+    ...(Array.isArray(branches) ? branches : []).map((b) => ({ side: b.id, anchor: b, branch: true })),
   ];
 
   for (const entry of entries) {
@@ -133,6 +133,7 @@ export function computeValidSlots(board, left, right, selectedTile = null, branc
       const y = fy + dv.y * HALF;
       const candBox = tileBox(x, y, rot, 0);
       if (board.some((bt) => boxesOverlap(candBox, tileBox(bt.x, bt.y, bt.rot, 0)))) continue;
+      if (hasBadContact(board, { a, b, x, y, rot })) continue;
       const key = `${anchorId}:${dir}:${rot}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -140,7 +141,10 @@ export function computeValidSlots(board, left, right, selectedTile = null, branc
       continue;
     }
 
-    const axes = crosswise ? [dir] : [dir, ...perpendicularDirs(dir)];
+    const anchorTile = Number.isInteger(entry.anchor?.tileIndex) ? board[entry.anchor.tileIndex] : null;
+    const freshBranch = Boolean(entry.branch && anchorTile && anchorTile.a === anchorTile.b
+      && halfSpan(anchorTile.rot, dir) >= HALF_DIST);
+    const axes = (crosswise || freshBranch) ? [dir] : [dir, ...perpendicularDirs(dir)];
 
     for (const axis of axes) {
       const rots = axisRots(axis);
@@ -157,6 +161,7 @@ export function computeValidSlots(board, left, right, selectedTile = null, branc
 
         const candBox = tileBox(x, y, rot, 0);
         if (board.some((bt) => boxesOverlap(candBox, tileBox(bt.x, bt.y, bt.rot, 0)))) continue;
+        if (hasTile && hasBadContact(board, { a, b, x, y, rot })) continue;
 
         const key = `${anchorId}:${axis}:${rot}`;
         if (seen.has(key)) continue;
@@ -209,4 +214,42 @@ export function validatePlacement({ board, left, right, branches = [], tile, sid
   }
 
   return { ok: true, slot, x: slot.x, y: slot.y, rot: slot.rot, openVal };
+}
+
+function halfCells(tile) {
+  const r = normRot(tile.rot);
+  let ax = tile.x;
+  let ay = tile.y;
+  let bx = tile.x;
+  let by = tile.y;
+  if (r === 0) { ax -= HALF; bx += HALF; }
+  else if (r === 90) { ay -= HALF; by += HALF; }
+  else if (r === 180) { ax += HALF; bx -= HALF; }
+  else { ay += HALF; by -= HALF; }
+  return [
+    { x: ax, y: ay, val: tile.a },
+    { x: bx, y: by, val: tile.b },
+  ];
+}
+
+function halvesTouch(a, b) {
+  const dx = Math.abs(a.x - b.x);
+  const dy = Math.abs(a.y - b.y);
+  return (dx === HALF_DIST && dy < HALF_DIST) || (dy === HALF_DIST && dx < HALF_DIST);
+}
+
+/**
+ * True when the candidate shares a half edge with an existing tile whose
+ * value does not match. Overlapping tiles are rejected separately.
+ */
+export function hasBadContact(board, tile) {
+  const cand = halfCells(tile);
+  for (const bt of board) {
+    for (const bh of halfCells(bt)) {
+      for (const ch of cand) {
+        if (halvesTouch(ch, bh) && ch.val !== bh.val) return true;
+      }
+    }
+  }
+  return false;
 }
