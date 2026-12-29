@@ -38,7 +38,7 @@ export class DominoBoard {
     this.state = state;
     this.selectedTile = selectedTile;
     this.slots = (state?.started && state.turn === state.you && selectedTile)
-      ? computeValidSlots(state.board, state.left, state.right, selectedTile, state.branches || [])
+      ? computeValidSlots(state.board, state.left, state.right, selectedTile)
       : [];
     if (this.activeSlot && !this.slots.some((s) => s.id === this.activeSlot.id)) {
       this.activeSlot = null;

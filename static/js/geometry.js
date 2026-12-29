@@ -105,7 +105,7 @@ export function endAnchor(board, anchor, side) {
  * crosswise (perpendicular to the chain axis) centered on the open face, and
  * the chain continues from their long side. Overlaps are rejected.
  */
-export function computeValidSlots(board, left, right, selectedTile = null, branches = []) {
+export function computeValidSlots(board, left, right, selectedTile = null) {
   if (!Array.isArray(board) || board.length === 0) return [];
   const hasTile = Array.isArray(selectedTile) && selectedTile.length === 2;
   const [a, b] = hasTile ? selectedTile : [null, null];
@@ -116,7 +116,6 @@ export function computeValidSlots(board, left, right, selectedTile = null, branc
   const entries = [
     { side: 'left', anchor: left },
     { side: 'right', anchor: right },
-    ...(Array.isArray(branches) ? branches : []).map((b) => ({ side: b.id, anchor: b, branch: true })),
   ];
 
   for (const entry of entries) {
@@ -141,10 +140,7 @@ export function computeValidSlots(board, left, right, selectedTile = null, branc
       continue;
     }
 
-    const anchorTile = Number.isInteger(entry.anchor?.tileIndex) ? board[entry.anchor.tileIndex] : null;
-    const freshBranch = Boolean(entry.branch && anchorTile && anchorTile.a === anchorTile.b
-      && halfSpan(anchorTile.rot, dir) >= HALF_DIST);
-    const axes = (crosswise || freshBranch) ? [dir] : [dir, ...perpendicularDirs(dir)];
+    const axes = crosswise ? [dir] : [dir, ...perpendicularDirs(dir)];
 
     for (const axis of axes) {
       const rots = axisRots(axis);
@@ -175,7 +171,7 @@ export function computeValidSlots(board, left, right, selectedTile = null, branc
   return slots;
 }
 
-export function validatePlacement({ board, left, right, branches = [], tile, side, dir, rot, x, y }) {
+export function validatePlacement({ board, left, right, tile, side, dir, rot, x, y }) {
   if (!Array.isArray(tile) || tile.length !== 2) return { ok: false, reason: 'Ficha inválida' };
   const [a, b] = tile;
   const r = normRot(rot);
@@ -184,12 +180,12 @@ export function validatePlacement({ board, left, right, branches = [], tile, sid
     return { ok: true, x: 0, y: 0, rot: 0, openVal: b, dir: 'R' };
   }
 
-  const allEnds = [left, right, ...(Array.isArray(branches) ? branches : [])];
+  const allEnds = [left, right];
   const anchor = allEnds.find((e) => e && e.id === side)
     || (side === 'left' ? left : side === 'right' ? right : null);
   if (!anchor || !endAnchor(board, anchor, side)) return { ok: false, reason: 'Extremo inválido' };
 
-  const validSlots = computeValidSlots(board, left, right, tile, branches);
+  const validSlots = computeValidSlots(board, left, right, tile);
   const slot = validSlots.find((s) =>
     s.side === side &&
     (!dir || s.dir === dir) &&

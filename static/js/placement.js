@@ -6,7 +6,6 @@ function matchingSides(tile, state) {
   const sides = [];
   if (tile[0] === state.left.val || tile[1] === state.left.val) sides.push('left');
   if (tile[0] === state.right.val || tile[1] === state.right.val) sides.push('right');
-  if (state.branches?.some((b) => tile[0] === b.val || tile[1] === b.val)) sides.push('branch');
   return sides;
 }
 
@@ -43,7 +42,6 @@ export class Placement {
       board: state.board,
       left: state.left,
       right: state.right,
-      branches: state.branches || [],
       tile: this.draft.tile,
       side: slot.side,
       dir: slot.dir,

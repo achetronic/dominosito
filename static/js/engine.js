@@ -1,9 +1,7 @@
 import {
-  HALF_DIST,
   dirVec,
   faceAtDir,
   halfSpan,
-  perpendicularDirs,
   validatePlacement,
 } from './geometry.js';
 
@@ -49,8 +47,6 @@ export class DominoHostEngine {
     this.matchWinner = '';
     this.boneyard = [];
     this.board = [];
-    this.branches = [];
-    this.nextBranchId = 1;
     this.left = this.makeAnchor(-1, -1, 'L', 'left');
     this.right = this.makeAnchor(-1, -1, 'R', 'right');
     this.turn = 0;
@@ -92,17 +88,9 @@ export class DominoHostEngine {
     };
   }
 
-  getEnd(id) {
-    if (id === 'left') return this.left;
-    if (id === 'right') return this.right;
-    return this.branches.find((b) => b.id === id) || null;
-  }
-
   setEnd(id, anchor) {
-    if (id === 'left') { this.left = anchor; return; }
-    if (id === 'right') { this.right = anchor; return; }
-    const i = this.branches.findIndex((b) => b.id === id);
-    if (i >= 0) this.branches[i] = anchor;
+    if (id === 'left') this.left = anchor;
+    else if (id === 'right') this.right = anchor;
   }
 
   resetMatch() {
@@ -133,8 +121,6 @@ export class DominoHostEngine {
     this.drawResult = false;
     this.lastRound = null;
     this.board = [];
-    this.branches = [];
-    this.nextBranchId = 1;
     this.left = this.makeAnchor(-1, -1, 'L', 'left');
     this.right = this.makeAnchor(-1, -1, 'R', 'right');
     for (const p of this.players) { p.ready = false; p.hand = []; }
@@ -164,8 +150,6 @@ export class DominoHostEngine {
     this.drawResult = false;
     this.lastRound = null;
     this.board = [];
-    this.branches = [];
-    this.nextBranchId = 1;
     this.left = this.makeAnchor(-1, -1, 'L', 'left');
     this.right = this.makeAnchor(-1, -1, 'R', 'right');
     this.turn = 0;
@@ -278,8 +262,6 @@ export class DominoHostEngine {
         if (!this.removeTile(playerIdx, t)) return false;
         const rot = 0;
         this.board.push({ a, b, x: 0, y: 0, rot });
-        this.branches = [];
-        this.nextBranchId = 1;
         this.left = this.makeAnchor(0, faceAtDir(a, b, rot, 'L'), 'L', 'left');
         this.right = this.makeAnchor(0, faceAtDir(a, b, rot, 'R'), 'R', 'right');
         this.passed = 0;
@@ -294,7 +276,6 @@ export class DominoHostEngine {
         board: this.board,
         left: this.left,
         right: this.right,
-        branches: this.branches,
         tile: t,
         side: msg.side,
         dir: msg.dir,
@@ -308,23 +289,7 @@ export class DominoHostEngine {
       this.board.push({ a, b, x: check.x, y: check.y, rot: check.rot });
       const idx = this.board.length - 1;
       const anchorId = check.slot.side;
-      const prevAnchor = this.getEnd(anchorId);
       this.setEnd(anchorId, this.makeAnchor(idx, check.openVal, check.slot.dir, anchorId));
-
-      // Continuing the chain from a crosswise double's long side closes the
-      // branches still attached to that double.
-      const prevTile = prevAnchor ? this.board[prevAnchor.tileIndex] : null;
-      if (prevTile && prevTile.a === prevTile.b && halfSpan(prevTile.rot, prevAnchor.dir) < HALF_DIST) {
-        this.branches = this.branches.filter((br) => br.tileIndex !== prevAnchor.tileIndex);
-      }
-
-      // A crosswise double exposes its two short ends as extra playable ends.
-      if (a === b && halfSpan(check.rot, check.slot.dir) < HALF_DIST) {
-        for (const dir of perpendicularDirs(check.slot.dir)) {
-          const bid = `b${this.nextBranchId++}`;
-          this.branches.push(this.makeAnchor(idx, a, dir, bid));
-        }
-      }
 
       this.passed = 0;
       if (!this.checkEnd(playerIdx)) {
@@ -368,7 +333,6 @@ export class DominoHostEngine {
       board: this.board,
       left: this.left,
       right: this.right,
-      branches: this.branches,
       turnTime: this.turnTime,
       turnEndsAt: this.turnEndsAt,
       now: Date.now(),

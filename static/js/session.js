@@ -161,7 +161,6 @@ export class GameSession {
     e.started = false;
     e.lobbyOpen = false;
     e.board = [];
-    e.branches = [];
     e.players = [];
     e.tokenToIndex.clear();
     e.resetMatch();
