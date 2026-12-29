@@ -92,6 +92,12 @@ export class DominoHostEngine {
     };
   }
 
+  getEnd(id) {
+    if (id === 'left') return this.left;
+    if (id === 'right') return this.right;
+    return this.branches.find((b) => b.id === id) || null;
+  }
+
   setEnd(id, anchor) {
     if (id === 'left') { this.left = anchor; return; }
     if (id === 'right') { this.right = anchor; return; }
@@ -302,7 +308,15 @@ export class DominoHostEngine {
       this.board.push({ a, b, x: check.x, y: check.y, rot: check.rot });
       const idx = this.board.length - 1;
       const anchorId = check.slot.side;
+      const prevAnchor = this.getEnd(anchorId);
       this.setEnd(anchorId, this.makeAnchor(idx, check.openVal, check.slot.dir, anchorId));
+
+      // Continuing the chain from a crosswise double's long side closes the
+      // branches still attached to that double.
+      const prevTile = prevAnchor ? this.board[prevAnchor.tileIndex] : null;
+      if (prevTile && prevTile.a === prevTile.b && halfSpan(prevTile.rot, prevAnchor.dir) < HALF_DIST) {
+        this.branches = this.branches.filter((br) => br.tileIndex !== prevAnchor.tileIndex);
+      }
 
       // A crosswise double exposes its two short ends as extra playable ends.
       if (a === b && halfSpan(check.rot, check.slot.dir) < HALF_DIST) {

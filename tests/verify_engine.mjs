@@ -100,4 +100,25 @@ eng2.turnEndsAt = Date.now() - 10;
 assert.equal(eng2.applyIntent(0, { type: 'timeout' }), true);
 assert.equal(eng2.turn, 1);
 
+// 10. Continuing a crosswise double's long side closes the branches still attached to it
+const eng3 = new DominoHostEngine();
+eng3.addOrReconnectPlayer('a', 'A');
+eng3.addOrReconnectPlayer('b', 'B');
+eng3.startGame(true, false, 100);
+for (const pl of eng3.players) pl.hand = [[5, 0], [0, 0], [0, 6], [2, 0]];
+assert.equal(eng3.applyIntent(0, { type: 'play', tile: [5, 0], side: 'first', x: 0, y: 0, rot: 0 }), true);
+const dblSlot = computeValidSlots(eng3.board, eng3.left, eng3.right, [0, 0]).find((s) => s.side === 'right');
+assert.ok(dblSlot);
+assert.equal(eng3.applyIntent(1, { type: 'play', tile: [0, 0], side: dblSlot.side, dir: dblSlot.dir, rot: dblSlot.rot, x: dblSlot.x, y: dblSlot.y }), true);
+assert.equal(eng3.branches.length, 2, 'crosswise double opens two branches');
+const contSlot = computeValidSlots(eng3.board, eng3.left, eng3.right, [0, 6]).find((s) => s.side === 'right');
+assert.ok(contSlot);
+assert.equal(eng3.applyIntent(0, { type: 'play', tile: [0, 6], side: contSlot.side, dir: contSlot.dir, rot: contSlot.rot, x: contSlot.x, y: contSlot.y }), true);
+assert.equal(eng3.branches.length, 0, 'branches close when the double long side is continued');
+assert.equal(
+  computeValidSlots(eng3.board, eng3.left, eng3.right, [2, 0], eng3.branches).some((s) => String(s.side).startsWith('b')),
+  false,
+  'closed double offers no lateral slots',
+);
+
 console.log('ALL_ENGINE_CHECKS_PASSED', eng.board.length, 'tiles');
