@@ -1,0 +1,15 @@
+{
+  "packageId": "io.github.achetronic.dominosito",
+  "host": "achetronic.github.io",
+  "name": "Dominosito",
+  "launcherName": "Dominosito",
+  "display": "standalone",
+  "themeColor": "#0d251b",
+  "navigationColor": "#0d251b",
+  "backgroundColor": "#0a1d15",
+  "enableNotifications": false,
+  "startUrl": "/dominosito/",
+  "iconUrl": "https://achetronic.github.io/dominosito/img/icon-512.png",
+  "webManifestUrl": "https://achetronic.github.io/dominosito/manifest.json",
+  "generatorApp": "bubblewrap-cli"
+}
