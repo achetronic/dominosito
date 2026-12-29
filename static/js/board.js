@@ -13,6 +13,8 @@ export class DominoBoard {
     this.slotHelp = 'near';
     this.camX = 0; this.camY = 0; this.zoom = 1;
     this.dragging = false; this.lx = 0; this.ly = 0;
+    this.pointers = new Map();
+    this.pinch = null;
     this.bindEvents();
     this.resize();
   }
@@ -65,9 +67,57 @@ export class DominoBoard {
     return best;
   }
 
+  startPinch() {
+    const [a, b] = [...this.pointers.values()];
+    this.pinch = {
+      dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+      midX: (a.x + b.x) / 2,
+      midY: (a.y + b.y) / 2,
+      zoom: this.zoom,
+      camX: this.camX,
+      camY: this.camY,
+    };
+  }
+
+  updatePinch() {
+    const pinch = this.pinch;
+    if (!pinch) return;
+    const [a, b] = [...this.pointers.values()];
+    const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+    const midX = (a.x + b.x) / 2;
+    const midY = (a.y + b.y) / 2;
+    const rect = this.canvas.getBoundingClientRect();
+    const zoom = Math.max(0.25, Math.min(3.5, pinch.zoom * (dist / pinch.dist)));
+    const worldX = (pinch.midX - rect.left - rect.width / 2 - pinch.camX) / pinch.zoom;
+    const worldY = (pinch.midY - rect.top - rect.height / 2 - pinch.camY) / pinch.zoom;
+    this.zoom = zoom;
+    this.camX = midX - rect.left - rect.width / 2 - worldX * zoom;
+    this.camY = midY - rect.top - rect.height / 2 - worldY * zoom;
+    this.draw();
+  }
+
+  endPointer(e) {
+    this.pointers.delete(e.pointerId);
+    if (this.pointers.size < 2) this.pinch = null;
+    if (this.pointers.size === 0) {
+      this.dragging = false;
+    } else if (this.pointers.size === 1) {
+      const [p] = this.pointers.values();
+      this.dragging = false;
+      this.lx = p.x; this.ly = p.y;
+    }
+  }
+
   bindEvents() {
     window.addEventListener('resize', () => this.resize());
     this.canvas.addEventListener('pointerdown', (e) => {
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.pointers.size === 2) {
+        this.dragging = false;
+        this.startPinch();
+        return;
+      }
+      if (this.pointers.size > 2) return;
       const w = this.toWorld(e.clientX, e.clientY);
       const slot = this.findNearestSlot(w.x, w.y, 58);
       if (slot) {
@@ -78,11 +128,19 @@ export class DominoBoard {
       this.dragging = true; this.lx = e.clientX; this.ly = e.clientY;
     });
     window.addEventListener('pointermove', (e) => {
-      if (!this.dragging) return;
+      if (this.pointers.has(e.pointerId)) {
+        this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (this.pinch) {
+        if (this.pointers.size >= 2) this.updatePinch();
+        return;
+      }
+      if (!this.dragging || this.pointers.size > 1) return;
       this.camX += e.clientX - this.lx; this.camY += e.clientY - this.ly;
       this.lx = e.clientX; this.ly = e.clientY; this.draw();
     });
-    window.addEventListener('pointerup', () => { this.dragging = false; });
+    window.addEventListener('pointerup', (e) => this.endPointer(e));
+    window.addEventListener('pointercancel', (e) => this.endPointer(e));
     this.canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
       this.zoom = Math.max(0.25, Math.min(3.5, this.zoom * (e.deltaY > 0 ? 0.9 : 1.1)));
