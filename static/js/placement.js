@@ -20,9 +20,10 @@ export class Placement {
     this.onRerender = onRerender;
     this.selectedIdx = null;
     this.draft = null;
+    this.pending = null;
+    this.suppressClick = false;
     this.dragging = false;
     this.dragMoved = false;
-    this.dragStart = { x: 0, y: 0 };
     this.slotHelp = 'near';
   }
 
@@ -90,24 +91,38 @@ export class Placement {
 
   clearDraft() {
     this.draft = null;
+    this.pending = null;
     this.board.activeSlot = null;
     this.syncVisuals();
   }
 
   reset() {
     this.selectedIdx = null;
+    this.suppressClick = false;
     this.clearDraft();
   }
 
   beginDrag(idx, tile, event) {
     const state = this.getState();
     if (!state?.started || state.turn !== state.you) return false;
+    this.suppressClick = false;
+    this.pending = {
+      idx,
+      tile,
+      pointerType: event.pointerType || 'mouse',
+      startX: event.clientX,
+      startY: event.clientY,
+      x: event.clientX,
+      y: event.clientY,
+    };
+    return true;
+  }
+
+  startDraft({ idx, tile, x, y }) {
+    const state = this.getState();
     this.selectedIdx = idx;
     this.board.setState(state, tile);
-    this.dragging = true;
-    this.dragMoved = false;
-    this.dragStart = { x: event.clientX, y: event.clientY };
-    const w = this.board.toWorld(event.clientX, event.clientY);
+    const w = this.board.toWorld(x, y);
     const empty = !state.board?.length;
     this.draft = {
       idx,
@@ -117,16 +132,28 @@ export class Placement {
       rot: 0,
       slot: null,
     };
-    this.syncVisuals();
-    return true;
   }
 
   dragMove(event) {
-    if (!this.dragging || !this.draft) return;
-    const state = this.getState();
-    if (!this.dragMoved && Math.hypot(event.clientX - this.dragStart.x, event.clientY - this.dragStart.y) > 6) {
+    if (!this.pending) return;
+    this.pending.x = event.clientX;
+    this.pending.y = event.clientY;
+    if (!this.draft) {
+      const dx = event.clientX - this.pending.startX;
+      const dy = event.clientY - this.pending.startY;
+      if (Math.hypot(dx, dy) <= 8) return;
+      const horizontal = Math.abs(dx) > Math.abs(dy);
+      if (this.pending.pointerType === 'touch' && horizontal) return;
+      this.startDraft({
+        idx: this.pending.idx,
+        tile: this.pending.tile,
+        x: this.pending.startX,
+        y: this.pending.startY,
+      });
+      this.dragging = true;
       this.dragMoved = true;
     }
+    const state = this.getState();
     if (!state?.board?.length) { this.syncVisuals(); return; }
     const w = this.board.toWorld(event.clientX, event.clientY);
     const snap = this.board.findNearestSlot(w.x, w.y, 80);
@@ -146,9 +173,33 @@ export class Placement {
   }
 
   dragEnd() {
-    if (!this.dragging) return;
-    this.dragging = false;
+    const pending = this.pending;
+    this.pending = null;
+    if (!pending) { this.dragging = false; return; }
     const state = this.getState();
+
+    if (!this.draft) {
+      this.dragging = false;
+      this.dragMoved = false;
+      if (!state?.board?.length) return;
+      this.startDraft({ idx: pending.idx, tile: pending.tile, x: pending.x, y: pending.y });
+      const w = this.board.toWorld(pending.x, pending.y);
+      const nearest = this.board.findNearestSlot(w.x, w.y, 96);
+      if (nearest) {
+        this.draft.slot = nearest;
+        this.draft.x = nearest.x;
+        this.draft.y = nearest.y;
+        this.draft.rot = nearest.rot;
+      } else {
+        this.draft.x = w.x;
+        this.draft.y = w.y;
+      }
+      this.syncVisuals();
+      return;
+    }
+
+    this.dragging = false;
+    this.suppressClick = true;
     if (this.draft && !this.draft.slot && state.board?.length > 0) {
       const nearest = this.board.findNearestSlot(this.draft.x, this.draft.y, 96);
       if (nearest) this.snapToSlot(nearest);
@@ -162,7 +213,22 @@ export class Placement {
     this.syncVisuals();
   }
 
+  dragCancel() {
+    this.pending = null;
+    this.dragging = false;
+    this.dragMoved = false;
+    if (this.draft) {
+      this.selectedIdx = null;
+      this.clearDraft();
+      this.onRerender?.();
+    }
+  }
+
   clickTile(tile) {
+    if (this.suppressClick) {
+      this.suppressClick = false;
+      return;
+    }
     const state = this.getState();
     if (!state?.started) return;
     if (state.turn !== state.you) { this.toast?.(t('toast.notYourTurn')); return; }

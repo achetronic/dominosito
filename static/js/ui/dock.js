@@ -43,6 +43,7 @@ export function renderDock({ state, selectedIdx, placement }) {
     };
     btn.onpointermove = (e) => placement.dragMove(e);
     btn.onpointerup = () => placement.dragEnd();
+    btn.onpointercancel = () => placement.dragCancel();
     btn.onclick = () => placement.clickTile(tile);
     handEl.appendChild(btn);
   });

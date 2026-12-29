@@ -366,14 +366,15 @@ noscript {
 .pass-btn:disabled .pass-icon svg,
 .pass-btn:disabled .pass-label { opacity: 0.45; }
 
-.hand { display: flex; gap: 8px; overflow-x: auto; align-items: flex-end; min-height: 96px; padding-top: 12px; }
+.hand { display: flex; gap: 8px; overflow-x: auto; align-items: flex-end; min-height: 96px; padding-top: 12px;
+  touch-action: pan-x; overscroll-behavior-x: contain; user-select: none; -webkit-user-select: none; }
 .tile-btn {
   flex: 0 0 auto; width: 50px; height: 90px; padding: 5px;
   background: linear-gradient(180deg, #fcf9f2, var(--ivory)); color: var(--ink);
   border: 1px solid #b8b1a0; border-radius: 9px;
   display: grid; grid-template-rows: 1fr 1px 1fr; align-items: center; justify-items: center;
   box-shadow: 0 8px 16px rgba(0,0,0,0.42); transition: transform 0.14s ease, border-color 0.14s ease;
-  touch-action: none;
+  touch-action: pan-x;
 }
 .tile-btn.sel { transform: translateY(-12px) scale(1.02); background: #fffefb; box-shadow: 0 14px 26px rgba(0,0,0,0.6); }
 .tile-btn:hover, .tile-btn.sel:hover { background: linear-gradient(180deg, #ffffff, var(--ivory)); }
