@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <meta name="description" content="Dominó P2P para 2-4 jugadores. Sin anuncios, sin registro, nada más." />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0d251b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Dominosito</title>
+  <link rel="icon" type="image/png" href="img/favicon.png" />
+  <link rel="apple-touch-icon" href="img/icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="splash" class="splash" role="status" aria-live="polite">
+    <img class="splash-logo" src="img/logo.png" alt="" />
+    <span class="splash-name">Dominosito</span>
+  </div>
+
+  <header id="hud">
+    <div class="hud-left">
+      <span class="brand">
+        <img class="brand-logo" src="img/logo.png" alt="" />
+        <span class="brand-name">Dominosito</span>
+      </span>
+    </div>
+    <div class="hud-right">
+      <button id="centerBtn" type="button" class="icon-btn" data-i18n-title="hud.centerTitle" data-i18n-aria="hud.centerTitle" title="Centrar mesa" aria-label="Centrar mesa">⌖</button>
+      <button id="rosterBtn" type="button" class="icon-btn hidden" data-i18n-title="hud.rosterTitle" data-i18n-aria="hud.rosterTitle" title="Jugadores y puntos" aria-label="Jugadores y puntos">▤</button>
+      <button id="settingsBtn" type="button" class="icon-btn" data-i18n-title="hud.settingsTitle" data-i18n-aria="hud.settingsTitle" title="Ajustes y sala" aria-label="Ajustes y sala">⚙</button>
+    </div>
+  </header>
+
+  <aside id="settings" class="panel drawer hidden" data-i18n-aria="settings.title" aria-label="Ajustes">
+    <div class="panel-head">
+      <strong data-i18n="settings.title">Ajustes</strong>
+      <button id="closeSettingsBtn" type="button" class="icon-close" data-i18n-aria="common.close" aria-label="Cerrar">✕</button>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab active" role="tab" data-tab="room" data-i18n="tabs.room">Sala</button>
+      <button type="button" class="tab" role="tab" data-tab="player" data-i18n="tabs.player">Jugador</button>
+      <button type="button" class="tab" role="tab" data-tab="rules" data-i18n="tabs.rules">Reglas</button>
+    </div>
+
+    <section class="tab-panel" data-panel="room">
+      <div class="panel-section">
+        <div class="segmented" id="roleSeg">
+          <button type="button" class="seg active" data-role="host" data-i18n="room.roleHost">Crear sala</button>
+          <button type="button" class="seg" data-role="peer" data-i18n="room.rolePeer">Unirse</button>
+        </div>
+        <input id="roomId" class="full-input" data-i18n-placeholder="room.namePlaceholder" data-i18n-aria="room.namePlaceholder" placeholder="Nombre de la sala" aria-label="Nombre de la sala" maxlength="24" />
+      </div>
+
+      <div class="panel-section">
+        <button id="connectBtn" type="button" class="primary full" data-i18n="room.connect">Conectar</button>
+        <div id="connStatus" class="conn-status">
+          <span id="connDot" class="status-dot"></span>
+          <span id="connLabel" class="conn-label" data-i18n="conn.offline">Sin conexión</span>
+        </div>
+        <div id="connMsg" class="conn-msg hidden"></div>
+      </div>
+
+      <div class="panel-section">
+        <button id="startBtn" type="button" class="full" data-i18n="room.start" disabled>Repartir fichas</button>
+      </div>
+    </section>
+
+    <section class="tab-panel hidden" data-panel="player">
+      <div class="panel-section">
+        <div class="profile-row">
+          <button id="avatarBtn" type="button" class="avatar avatar-lg" data-i18n-title="player.avatarTitle" data-i18n-aria="player.avatarTitle" title="Cambiar emoji" aria-label="Cambiar emoji">🐶</button>
+          <input id="playerName" class="full-input" data-i18n-placeholder="player.namePlaceholder" data-i18n-aria="player.namePlaceholder" placeholder="Tu nombre" aria-label="Tu nombre" maxlength="16" />
+        </div>
+        <p class="hint" data-i18n="player.hint">Toca el círculo para cambiar tu emoji.</p>
+        <div id="emojiPickerWrap" class="hidden">
+          <emoji-picker id="emojiPicker"></emoji-picker>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="field-block">
+          <span class="field-label" data-i18n="player.lang">Idioma</span>
+          <div class="segmented" id="langSeg" role="group" data-i18n-aria="player.lang" aria-label="Idioma">
+            <button type="button" class="seg" data-lang="es">ES</button>
+            <button type="button" class="seg" data-lang="en">EN</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel hidden" data-panel="rules">
+      <div class="panel-section switch-group">
+        <div class="switch-row">
+          <span class="field-label" data-i18n="rules.drawMode">Pozo activo</span>
+          <label class="switch">
+            <input id="drawMode" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="switch-row">
+          <span class="field-label" data-i18n="rules.teamMode">Equipos (2 vs 2)</span>
+          <label class="switch">
+            <input id="teamMode" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+      <div class="panel-section">
+        <div class="switch-row">
+          <span class="field-label" data-i18n="rules.turnTimer">Tiempo por turno</span>
+          <label class="switch">
+            <input id="turnTimerOn" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <input id="turnSeconds" class="full-input hidden" type="number" min="5" max="600" step="5" value="30" data-i18n-placeholder="rules.turnSecondsPlaceholder" data-i18n-aria="rules.turnSecondsPlaceholder" placeholder="Segundos por turno" aria-label="Segundos por turno" />
+      </div>
+      <div class="panel-section">
+        <div class="field-block">
+          <span class="field-label" data-i18n="rules.help">Ayuda de colocación</span>
+          <div class="segmented" id="helpSeg">
+            <button type="button" class="seg" data-help="full" data-i18n="rules.helpFull">Al coger</button>
+            <button type="button" class="seg active" data-help="near" data-i18n="rules.helpNear">Al acercarse</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel-section">
+        <div class="field-block">
+          <span class="field-label" data-i18n="rules.target">Meta de puntos</span>
+          <div class="segmented compact4" id="targetSeg">
+            <button type="button" class="seg" data-target="50">50</button>
+            <button type="button" class="seg active" data-target="100">100</button>
+            <button type="button" class="seg" data-target="150">150</button>
+            <button type="button" class="seg" data-target="200">200</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <button id="aboutBtn" type="button" class="panel-about">Dominosito</button>
+  </aside>
+
+  <aside id="roster" class="panel hidden" data-i18n-aria="roster.title" aria-label="Jugadores">
+    <div class="panel-head">
+      <strong data-i18n="roster.title">Jugadores</strong>
+      <button id="closeRosterBtn" type="button" class="icon-close" data-i18n-aria="common.close" aria-label="Cerrar">✕</button>
+    </div>
+    <div id="rosterContent" class="roster-content"></div>
+  </aside>
+
+  <div id="toast" class="hidden" role="alert"></div>
+
+  <div id="placeBar" class="place-bar hidden" role="toolbar">
+    <button id="rotateBtn" type="button" class="bar-btn" data-i18n="place.rotate" data-i18n-title="place.rotateTitle" title="Cambiar forma">↻ Rotar</button>
+    <button id="confirmPlaceBtn" type="button" class="bar-btn ok" data-i18n-title="place.okTitle" title="Confirmar posición">✓ OK</button>
+    <button id="cancelPlaceBtn" type="button" class="bar-btn ghost" data-i18n-title="place.cancelTitle" title="Cancelar">✕</button>
+  </div>
+
+  <div id="aboutModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <div class="modal-card about-card">
+      <img class="modal-logo about-logo" src="img/logo.png" alt="" />
+      <div id="aboutTitle" class="modal-title" data-i18n="about.title">Dominosito</div>
+      <p class="about-handle">@achetronic</p>
+      <div class="about-links">
+        <a class="about-link" href="https://github.com/achetronic" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55v-2.17c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .3.21.67.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+        </a>
+        <a class="about-link" href="https://x.com/achetronic" target="_blank" rel="noopener noreferrer" aria-label="X">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2h3.68l-8.04 9.19L24 22h-7.4l-5.8-7.58L4.17 22H.48l8.6-9.83L0 2h7.6l5.24 6.93L18.9 2zm-1.3 17.8h2.04L6.48 4.08H4.29L17.6 19.8z"/></svg>
+        </a>
+        <a class="about-link" href="https://linkedin.com/in/achetronic" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3V9zm7 0h3.8v1.7h.05c.53-.95 1.83-1.95 3.77-1.95 4.03 0 4.78 2.5 4.78 5.75V21h-4v-5.6c0-1.34-.03-3.06-1.9-3.06-1.9 0-2.2 1.45-2.2 2.96V21h-4V9z"/></svg>
+        </a>
+        <a class="about-link" href="https://www.youtube.com/@achetronic" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/></svg>
+        </a>
+        <a class="about-link" href="https://achetronic.com" target="_blank" rel="noopener noreferrer" aria-label="achetronic.com">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-2.95a15.6 15.6 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8zM12 4c.83 1.2 1.5 2.54 1.9 4h-3.8c.4-1.46 1.07-2.8 1.9-4zM4.26 14a8.1 8.1 0 0 1 0-4h3.38a16.6 16.6 0 0 0 0 4H4.26zm.84 2h2.95c.32 1.27.8 2.48 1.4 3.6A8 8 0 0 1 5.1 16zm2.95-8H5.1a8 8 0 0 1 4.35-3.6c-.6 1.12-1.08 2.33-1.4 3.6zM12 20c-.83-1.2-1.5-2.54-1.9-4h3.8c-.4 1.46-1.07 2.8-1.9 4zm2.36-6H9.64a14.6 14.6 0 0 1 0-4h4.72a14.6 14.6 0 0 1 0 4zm.14 5.6c.6-1.12 1.08-2.33 1.4-3.6h2.95a8 8 0 0 1-4.35 3.6zM16.36 14a16.6 16.6 0 0 0 0-4h3.38a8.1 8.1 0 0 1 0 4h-3.38z"/></svg>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div id="summaryModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+    <div class="modal-card">
+      <img class="modal-logo" src="img/logo.png" alt="" />
+      <div id="summaryTitle" class="modal-title" data-i18n="summary.title">Fin de ronda</div>
+      <div id="summaryTable" class="summary-table"></div>
+      <div class="modal-actions">
+        <button id="nextRoundBtn" type="button" class="primary full">Siguiente ronda</button>
+        <button id="resetMatchBtn" type="button" class="ghost full" data-i18n="summary.reset">Reiniciar marcador</button>
+      </div>
+    </div>
+  </div>
+
+  <main id="table">
+    <canvas id="boardCanvas"></canvas>
+  </main>
+
+  <footer id="dock" class="hidden">
+    <div id="turnIndicator" class="turn-pill hidden" aria-live="polite"></div>
+    <button id="readyBtn" type="button" class="primary hidden">READY</button>
+    <div class="dock-actions">
+      <button id="boneyardBtn" type="button" class="boneyard" data-i18n-title="dock.boneyardTitle" data-i18n-aria="dock.boneyardTitle" title="Robar del pozo" aria-label="Robar del pozo">
+        <span class="stack" aria-hidden="true">
+          <i class="s3"></i>
+          <i class="s2"></i>
+          <i class="s1"></i>
+        </span>
+        <span id="boneyardCount" class="boneyard-count">0</span>
+      </button>
+      <button id="passBtn" type="button" class="pass-btn" data-i18n-title="dock.passTitle" data-i18n-aria="dock.passTitle" title="Pasar turno" aria-label="Pasar turno">
+        <span class="pass-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 5.5 13 12l-8 6.5z" /><rect x="15.2" y="5.5" width="2.6" height="13" rx="1.3" /></svg>
+        </span>
+        <span class="pass-label" data-i18n="dock.pass">Pasar</span>
+      </button>
+    </div>
+    <div id="hand" class="hand"></div>
+  </footer>
+
+  <noscript>Dominosito necesita JavaScript para funcionar.</noscript>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@1/picker.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
