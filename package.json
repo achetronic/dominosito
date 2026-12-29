@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Domino P2P for 2-4 players. No ads, no sign-up, nothing else.",
   "scripts": {
-    "test": "node tests/verify_engine.mjs && node tests/verify_i18n.mjs",
+    "test": "node tests/verify_engine.mjs && node tests/verify_i18n.mjs && node tests/verify_crypto.mjs",
     "dev": "python3 -m http.server 8090 --directory static"
   }
 }

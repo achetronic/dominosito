@@ -14,18 +14,21 @@ const RTC_CONFIG = { iceServers: ICE_SERVERS };
 // Namespace fijo para aislar los IDs de Dominosito en el broker público.
 const PEER_PREFIX = 'dominosito-7f3c9a52-4e1b-4d8a-9c6e-2b5a8f01d3c7';
 
+const FALLBACK_CODES = new Set(['negotiation-failed', 'network', 'server-error', 'socket-error', 'socket-closed']);
+
 function sanitizeRoomId(raw) {
   return String(raw || 'mesa-1').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-') || 'mesa-1';
 }
 
 export class PeerJSTransport {
-  constructor({ role, roomId, onMessage, onPeerOpen, onStatus, onError }) {
+  constructor({ role, roomId, onMessage, onPeerOpen, onStatus, onError, onNegotiationFailed }) {
     this.role = role;
     this.roomId = sanitizeRoomId(roomId);
     this.onMessage = onMessage;
     this.onPeerOpen = onPeerOpen;
     this.onStatus = onStatus;
     this.onError = onError;
+    this.onNegotiationFailed = onNegotiationFailed;
     this.peer = null;
     this.hostConn = null;
     this.peerConns = new Map();
@@ -42,7 +45,8 @@ export class PeerJSTransport {
   reportError(err) {
     const code = err?.type || 'error';
     if (code === 'negotiation-failed') {
-      this.onError?.(t('conn.negotiationFailed'));
+      if (this.onNegotiationFailed) this.onNegotiationFailed(code);
+      else this.onError?.(t('conn.negotiationFailed'));
       return;
     }
     this.onError?.(t('conn.error', { msg: err?.message || err }));
@@ -89,7 +93,9 @@ export class PeerJSTransport {
 
     this.peer.on('error', (err) => {
       const code = err?.type || 'error';
-      if (code === 'unavailable-id') {
+      if (this.role === 'peer' && this.onNegotiationFailed && FALLBACK_CODES.has(code)) {
+        this.onNegotiationFailed(code);
+      } else if (code === 'unavailable-id') {
         this.onError?.(t('conn.roomExists', { room: this.roomId }));
       } else if (code === 'peer-unavailable') {
         this.onError?.(t('conn.roomNotFound', { room: this.roomId }));

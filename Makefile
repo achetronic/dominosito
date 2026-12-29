@@ -44,3 +44,7 @@ test-engine: ## Run the game engine checks.
 .PHONY: test-i18n
 test-i18n: ## Run the i18n checks.
 	node tests/verify_i18n.mjs
+
+.PHONY: test-crypto
+test-crypto: ## Run the room encryption checks.
+	node tests/verify_crypto.mjs

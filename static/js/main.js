@@ -13,6 +13,7 @@ import { renderSummary } from './ui/summary.js';
 import { renderDock } from './ui/dock.js';
 import { initSplash } from './ui/splash.js';
 import { initAbout } from './ui/about.js';
+import { generateRoomCode } from './crypto.js';
 
 let localState = null;
 let clockOffset = 0;
@@ -47,6 +48,8 @@ settings = new SettingsPanel({
     rosterOpen = false;
     $('roster').classList.add('hidden');
     $('dock').classList.add('hidden');
+    if (role === 'host') ensureHostRoomCode();
+    else clearGeneratedRoomCode();
     updateStartAvailability();
   },
   onHelpChange: (mode) => placement.setHelp(mode),
@@ -63,6 +66,20 @@ function updateStartAvailability() {
   const btn = $('startBtn');
   btn.classList.toggle('hidden', session.role !== 'host');
   btn.disabled = !session.canStart({ teamMode: settings.teamMode });
+}
+
+function ensureHostRoomCode() {
+  const input = $('roomId');
+  if (session.role !== 'host' || input.value.trim()) return;
+  input.value = generateRoomCode();
+  input.dataset.generated = '1';
+}
+
+function clearGeneratedRoomCode() {
+  const input = $('roomId');
+  if (input.dataset.generated !== '1') return;
+  input.value = '';
+  delete input.dataset.generated;
 }
 
 function applyState(state) {
@@ -126,11 +143,19 @@ $('readyBtn').onclick = () => session.sendIntent({
   ready: !Boolean(localState?.readies?.[localState?.you]),
 });
 
+$('roomId').addEventListener('input', () => delete $('roomId').dataset.generated);
+
 $('connectBtn').onclick = () => {
-  if (session.role === 'peer') {
+  if (session.role === 'host') {
+    ensureHostRoomCode();
+  } else {
     rosterOpen = false;
     $('roster').classList.add('hidden');
     $('dock').classList.add('hidden');
+    if (!$('roomId').value.trim()) {
+      session.setConn('conn.offline', 'err', 'conn.needRoom');
+      return;
+    }
   }
   session.connect($('roomId').value, { name: profile.name, avatar: profile.avatarValue });
 };
@@ -158,6 +183,7 @@ profile = new ProfilePanel({
   onChange: (nextProfile) => session.updateProfile(nextProfile),
 });
 settings.syncLanguage();
+ensureHostRoomCode();
 updateStartAvailability();
 renderConnection(session.conn);
 setInterval(() => updateTurnTimer(localState, clockOffset), 200);

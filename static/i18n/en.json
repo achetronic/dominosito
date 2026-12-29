@@ -77,5 +77,8 @@
   "conn.error": "Connection error: {msg}",
   "conn.negotiationFailed": "Could not connect to the other player. Try another network (Wi-Fi or mobile data) or try again.",
   "conn.needPlayers": "You need at least 2 players in the room",
-  "conn.needTeams": "Team mode requires 4 players (2 vs 2)"
+  "conn.needTeams": "Team mode requires 4 players (2 vs 2)",
+  "conn.relayed": "Connected via relay",
+  "conn.relayFailed": "Could not connect through the public relay. Try again.",
+  "conn.needRoom": "Enter the room name"
 }

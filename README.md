@@ -24,9 +24,9 @@ make serve
 
 ## How players connect without an account
 
-- One player creates a room and tells the others its name. The rest pick Join and type the same name.
-- The browsers talk to each other directly. No server stores or relays the game.
-- To meet, they only need a public switchboard that introduces players and a Google service that helps them find each other behind their routers. Nothing else leaves the room.
+- One player creates a room. The room name is a random code by default; share it with the others. The rest pick Join and type it.
+- The browsers try to talk to each other directly. If they cannot reach each other (mobile networks, firewalls, client isolation), the game switches to public MQTT brokers as a relay.
+- Every relayed message is encrypted and authenticated (AES-GCM) with a key derived from the room name; the broker only sees a hash of the room.
 - The player who created the room keeps the game state and decides what is valid. Everyone else sends moves and gets the updated board.
 - No accounts, no database. Name, avatar emoji and language stay in this browser.
 
