@@ -15,6 +15,7 @@ export class DominoBoard {
     this.dragging = false; this.lx = 0; this.ly = 0;
     this.pointers = new Map();
     this.pinch = null;
+    this.gesture = null;
     this.bindEvents();
     this.resize();
   }
@@ -146,6 +147,39 @@ export class DominoBoard {
       this.zoom = Math.max(0.25, Math.min(3.5, this.zoom * (e.deltaY > 0 ? 0.9 : 1.1)));
       this.draw();
     }, { passive: false });
+
+    // iOS Safari reports pinch through gesture events instead of multi-touch pointer moves.
+    this.canvas.addEventListener('gesturestart', (e) => {
+      e.preventDefault();
+      this.gesture = {
+        scale: 1,
+        zoom: this.zoom,
+        camX: this.camX,
+        camY: this.camY,
+        midX: e.clientX ?? 0,
+        midY: e.clientY ?? 0,
+      };
+    });
+    this.canvas.addEventListener('gesturechange', (e) => {
+      e.preventDefault();
+      const g = this.gesture;
+      if (!g) return;
+      const rect = this.canvas.getBoundingClientRect();
+      const scale = Number(e.scale) || 1;
+      const zoom = Math.max(0.25, Math.min(3.5, g.zoom * (scale / g.scale)));
+      const midX = e.clientX ?? g.midX;
+      const midY = e.clientY ?? g.midY;
+      const worldX = (g.midX - rect.left - rect.width / 2 - g.camX) / g.zoom;
+      const worldY = (g.midY - rect.top - rect.height / 2 - g.camY) / g.zoom;
+      this.zoom = zoom;
+      this.camX = midX - rect.left - rect.width / 2 - worldX * zoom;
+      this.camY = midY - rect.top - rect.height / 2 - worldY * zoom;
+      this.draw();
+    });
+    this.canvas.addEventListener('gestureend', (e) => {
+      e.preventDefault();
+      this.gesture = null;
+    });
   }
 
   drawHalfPips(cx, cy, val) {
