@@ -75,6 +75,7 @@
   "conn.signalError": "PeerJS ({code}): {msg}",
   "conn.closedByHost": "Connection closed by host",
   "conn.error": "Connection error: {msg}",
+  "conn.negotiationFailed": "Could not connect to the other player. Try another network (Wi-Fi or mobile data) or try again.",
   "conn.needPlayers": "You need at least 2 players in the room",
   "conn.needTeams": "Team mode requires 4 players (2 vs 2)"
 }

@@ -1,11 +1,15 @@
 import { t } from './i18n.js';
 
-const RTC_CONFIG = {
-  iceServers: [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-  ],
-};
+const ICE_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' },
+  { urls: 'stun:stun2.l.google.com:19302' },
+  { urls: 'stun:stun3.l.google.com:19302' },
+  { urls: 'stun:stun4.l.google.com:19302' },
+  { urls: 'stun:stun.cloudflare.com:3478' },
+];
+
+const RTC_CONFIG = { iceServers: ICE_SERVERS };
 
 // Namespace fijo para aislar los IDs de Dominosito en el broker público.
 const PEER_PREFIX = 'dominosito-7f3c9a52-4e1b-4d8a-9c6e-2b5a8f01d3c7';
@@ -35,6 +39,15 @@ export class PeerJSTransport {
     this.peer = null;
   }
 
+  reportError(err) {
+    const code = err?.type || 'error';
+    if (code === 'negotiation-failed') {
+      this.onError?.(t('conn.negotiationFailed'));
+      return;
+    }
+    this.onError?.(t('conn.error', { msg: err?.message || err }));
+  }
+
   connect() {
     const PeerCtor = window.Peer;
     if (!PeerCtor) {
@@ -60,7 +73,7 @@ export class PeerJSTransport {
       });
       conn.on('data', (data) => this.onMessage?.('host', data));
       conn.on('close', () => this.onError?.(t('conn.closedByHost')));
-      conn.on('error', (err) => this.onError?.(t('conn.error', { msg: err?.message || err })));
+      conn.on('error', (err) => this.reportError(err));
     });
 
     this.peer.on('connection', (conn) => {
@@ -71,6 +84,7 @@ export class PeerJSTransport {
       });
       conn.on('data', (data) => this.onMessage?.(conn.peer, data));
       conn.on('close', () => this.peerConns.delete(conn.peer));
+      conn.on('error', (err) => this.reportError(err));
     });
 
     this.peer.on('error', (err) => {
@@ -79,6 +93,8 @@ export class PeerJSTransport {
         this.onError?.(t('conn.roomExists', { room: this.roomId }));
       } else if (code === 'peer-unavailable') {
         this.onError?.(t('conn.roomNotFound', { room: this.roomId }));
+      } else if (code === 'negotiation-failed') {
+        this.onError?.(t('conn.negotiationFailed'));
       } else {
         this.onError?.(t('conn.signalError', { code, msg: err?.message || t('conn.signalFallback') }));
       }
